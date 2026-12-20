@@ -43,6 +43,7 @@ Requires macOS 13 or later, Intel or Apple silicon. Signed with Developer ID and
 - **Make the menu yours**: Choose which cards appear in the menu, in the More Charts flyout, in both or in neither, and whether the menu bar shows this Mac or all Macs.
 - **URLs** for ToolHUD, Shortcuts or scripts: `m3tracker://today`, `m3tracker://by-day` and `m3tracker://year` open the charts.
 - **Command line and AI agents**: `m3 totals show`, `m3 apps list` and more, for scripts, Claude Code and Codex, plus an MCP server.
+- **Your habits in HabitLens**: The HabitLens app and widget for iPhone and Mac can show how far your pointer moves, and how many clicks and keystrokes you make, each day. Only the numbers go to your iCloud. Turn it off with Show in HabitLens in Settings.
 - **Settings sync**: Your menu, app list, warning and update choices can follow you to every Mac on the same iCloud account.
 - **What's new**: The update window shows the notes for the latest releases, marking the ones you don't have yet. What's New… in Settings › Sync & Updates shows them any time.
 - **Resizable Settings**: Drag Settings bigger to see more at once; it keeps the size you choose for every tab.
@@ -117,7 +118,7 @@ iCloud Drive/M3 Tracker/Devices/<device id>.json
   no sync conflicts to resolve. Files hold cumulative totals, so a stale,
   repeated, or delayed write can never double-count. This Mac's own file is
   ignored when reading; its live totals are used instead.
-- **No iCloud entitlement is needed.** The app isn't sandboxed, so this is
+- **No iCloud entitlement is needed for this.** The app isn't sandboxed, so this is
   ordinary file I/O into iCloud Drive — no App ID, provisioning profile, or
   entitlements file. It does need iCloud Drive turned on; when it's off, All
   Macs says so and the charts fall back to this Mac.
