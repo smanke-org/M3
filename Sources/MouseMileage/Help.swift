@@ -63,13 +63,17 @@ enum Help {
         ]),
 
         HelpTopic(id: "menu", title: "The Menu and Charts", symbol: "chart.bar", blocks: [
-            .text("Click the menu bar icon for cards with charts. Settings › Menu chooses which cards appear in the menu itself and which go in the More Charts submenu, so the menu stays short on a laptop screen."),
+            .text("Click the menu bar icon for tiles with this Mac's totals and today's clicks and keystrokes, each with a line for the last 14 days, then cards with charts. Settings › Menu chooses which cards appear in the menu itself and which go in the More Charts submenu, so the menu stays short on a laptop screen."),
             .keys([
                 ("Top Apps", "Which apps you moved the pointer and typed in most"),
                 ("Mileage per Charge", "How far the mouse went on each battery charge"),
                 ("Today by Hour", "Today's mileage, hour by hour"),
                 ("By Day", "Mileage for each recent day"),
+                ("By Week", "Pointer and scroll distance stacked, last 12 weeks"),
                 ("Year to Date", "This year so far"),
+                ("Year Heatmap", "Every day of the last 12 months, darker for farther, with your streaks"),
+                ("Weekly Rhythm", "Which days and hours you use the mouse most, last 8 weeks on this Mac"),
+                ("App Mix", "Each app's share of your pointer miles, month by month"),
             ]),
             .text("Settings › Menu also chooses whether the menu bar shows this Mac or all your Macs, and can mark the All Macs total so you can tell them apart."),
         ]),

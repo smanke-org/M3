@@ -36,7 +36,7 @@ Requires macOS 13 or later, Intel or Apple silicon. Signed with Developer ID and
 
 - **Mouse mileage**: Pointer travel from a mouse or trackpad, shown in the menu bar in feet, then miles.
 - **Clicks, keystrokes and scrolling**: Clicks and key presses are counted (only counts, never what you type), and so is how far content scrolls, kept separate from pointer mileage.
-- **Charts**: Today by Hour, By Day and Year to Date. Click a chart to open it in a resizable window, and point at it for that hour's, day's or month's distance.
+- **Charts**: Today by Hour, By Day, By Week, Year to Date, a Year Heatmap with streaks, a Weekly Rhythm grid and the monthly App Mix, under stat tiles with 14-day sparklines. Click a chart to open it in a resizable window, and point at it for that hour's, day's or month's distance.
 - **All your Macs**: Every Mac signed in to the same Apple Account shares its totals through iCloud Drive, so you see This Mac and All Macs side by side.
 - **Mileage per app**: The Top Apps card and Settings › Apps show distance, scrolling, clicks and keystrokes for each app, for today, 7 days or all time.
 - **Mileage per battery charge**: Optional, for Logitech mice and the Apple Magic Mouse: how far the mouse travels on one charge, with a low-battery warning.

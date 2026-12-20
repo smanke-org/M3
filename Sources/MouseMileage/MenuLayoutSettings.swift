@@ -2,7 +2,7 @@ import Foundation
 
 /// A card that can be placed in the menu dropdown, its flyout, both, or neither.
 enum MenuCard: String, CaseIterable, Identifiable {
-    case topApps, battery, todayByHour, byDay, yearToDate
+    case topApps, battery, todayByHour, byDay, byWeek, yearToDate, heatmap, rhythm, appMix
 
     var id: String { rawValue }
 
@@ -12,7 +12,11 @@ enum MenuCard: String, CaseIterable, Identifiable {
         case .battery: return "Mileage per Charge"
         case .todayByHour: return "Today by Hour"
         case .byDay: return "By Day"
+        case .byWeek: return "By Week"
         case .yearToDate: return "Year to Date"
+        case .heatmap: return "Year Heatmap"
+        case .rhythm: return "Weekly Rhythm"
+        case .appMix: return "App Mix"
         }
     }
 
@@ -40,6 +44,20 @@ enum MenuLayoutSettings {
             Key.menu: [MenuCard.todayByHour.rawValue],
             Key.flyout: MenuCard.allCases.map(\.rawValue),
         ])
+        addNewCardsToFlyoutOnce()
+    }
+
+    /// Cards added in 1.17.2 go into an existing More Charts flyout once, so
+    /// people who saved a layout before still see them. Removing them later sticks.
+    private static func addNewCardsToFlyoutOnce() {
+        let doneKey = "flyout.cards.added1172"
+        let store = AppDefaults.store
+        guard !store.bool(forKey: doneKey) else { return }
+        store.set(true, forKey: doneKey)
+        guard let stored = store.stringArray(forKey: Key.flyout) else { return }
+        var cards = cards(from: stored)
+        cards.formUnion([.byWeek, .heatmap, .rhythm, .appMix])
+        store.set(MenuCard.allCases.filter(cards.contains).map(\.rawValue), forKey: Key.flyout)
     }
 
     static var menuCards: Set<MenuCard> {

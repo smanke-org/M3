@@ -48,6 +48,8 @@ struct AppUsageSnapshot: Equatable {
     var allTime: [String: AppUsage]
     var days: [AppDay]
     var names: [String: String]
+    /// Per-app totals per month (`start` is the first of the month), last 12 months.
+    var months: [AppDay] = []
 }
 
 enum AppUsageRange: String, CaseIterable, Identifiable {
@@ -91,6 +93,7 @@ final class AppUsageStore {
     private(set) var allTime: [String: AppUsage]
     private(set) var days: [AppDay]
     private(set) var names: [String: String]
+    private(set) var months: [AppDay]
 
     private var currentKey = AppUsageStore.unknownKey
     private var dirty = false
@@ -105,6 +108,7 @@ final class AppUsageStore {
         static let allTime = "apps.allTime"
         static let days = "apps.days"
         static let names = "apps.names"
+        static let months = "apps.months"
     }
 
     private let calendar: Calendar = {
@@ -132,6 +136,7 @@ final class AppUsageStore {
         allTime = load(Keys.allTime, as: [String: AppUsage].self) ?? [:]
         days = load(Keys.days, as: [AppDay].self) ?? []
         names = load(Keys.names, as: [String: String].self) ?? [:]
+        months = load(Keys.months, as: [AppDay].self) ?? []
         names[Self.unknownKey] = "Unknown app"
 
         saveTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
@@ -217,6 +222,12 @@ final class AppUsageStore {
             prune(now: now)
         }
         change(&days[days.count - 1].apps[key, default: AppUsage()])
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? dayStart
+        if months.last?.start != monthStart {
+            months.append(Self.seededMonth(monthStart, from: days, calendar: calendar))
+            months.removeAll { $0.start < (calendar.date(byAdding: .month, value: -11, to: monthStart) ?? monthStart) }
+        }
+        change(&months[months.count - 1].apps[key, default: AppUsage()])
         change(&allTime[key, default: AppUsage()])
         dirty = true
     }
@@ -241,12 +252,60 @@ final class AppUsageStore {
         }
         allTime = cleared(allTime)
         days = days.map { AppDay(start: $0.start, apps: cleared($0.apps)) }
+        months = months.map { AppDay(start: $0.start, apps: cleared($0.apps)) }
         dirty = true
         saveIfNeeded()
     }
 
     var snapshot: AppUsageSnapshot {
-        AppUsageSnapshot(allTime: allTime, days: days, names: names)
+        AppUsageSnapshot(allTime: allTime, days: days, names: names, months: months)
+    }
+
+    /// A new month's entry. The first one ever starts from the days already kept
+    /// this month (before months were recorded), excluding today, which the
+    /// caller is about to add to.
+    private static func seededMonth(_ monthStart: Date, from days: [AppDay], calendar: Calendar) -> AppDay {
+        var month = AppDay(start: monthStart, apps: [:])
+        let today = calendar.startOfDay(for: Date())
+        for day in days where day.start >= monthStart && day.start < today {
+            for (key, usage) in day.apps { month.apps[key, default: AppUsage()].add(usage) }
+        }
+        return month
+    }
+
+    /// Share of pointer distance per app for each of the last `count` months,
+    /// across Macs. The top `topCount` apps over the whole span keep their names;
+    /// the rest fold into "Other".
+    static func monthlyMix(snapshots: [AppUsageSnapshot], calendar: Calendar, count: Int = 6,
+                           topCount: Int = 4, now: Date = Date()) -> (months: [Date], apps: [(id: String, name: String)], points: [Date: [String: Double]]) {
+        let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+        let months = (0..<count).reversed().compactMap { calendar.date(byAdding: .month, value: -$0, to: thisMonth) }
+        var perMonth: [Date: [String: Double]] = [:]
+        var totals: [String: Double] = [:]
+        for snapshot in snapshots {
+            for month in snapshot.months {
+                // Midpoint rule, like the charts, so another time zone lands in the same month.
+                let mid = month.start.addingTimeInterval(15 * 86400)
+                guard let local = calendar.date(from: calendar.dateComponents([.year, .month], from: mid)),
+                      months.contains(local) else { continue }
+                for (key, usage) in month.apps where usage.points > 0 {
+                    perMonth[local, default: [:]][key, default: 0] += usage.points
+                    totals[key, default: 0] += usage.points
+                }
+            }
+        }
+        let top = totals.sorted { $0.value > $1.value }.prefix(topCount).map(\.key)
+        func name(for key: String) -> String {
+            for snapshot in snapshots { if let name = snapshot.names[key] { return name } }
+            return key
+        }
+        var folded: [Date: [String: Double]] = [:]
+        for (month, apps) in perMonth {
+            for (key, points) in apps { folded[month, default: [:]][top.contains(key) ? key : "other", default: 0] += points }
+        }
+        var apps = top.map { (id: $0, name: name(for: $0)) }
+        if totals.count > top.count { apps.append((id: "other", name: "Other")) }
+        return (months, apps, folded)
     }
 
     // MARK: - Ranking (pure)
@@ -309,6 +368,7 @@ final class AppUsageStore {
         if let data = try? Self.encoder.encode(allTime) { defaults.set(data, forKey: Keys.allTime) }
         if let data = try? Self.encoder.encode(days) { defaults.set(data, forKey: Keys.days) }
         if let data = try? Self.encoder.encode(names) { defaults.set(data, forKey: Keys.names) }
+        if let data = try? Self.encoder.encode(months) { defaults.set(data, forKey: Keys.months) }
         dirty = false
     }
 }

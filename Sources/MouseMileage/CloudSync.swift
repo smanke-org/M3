@@ -59,6 +59,8 @@ struct DeviceRecord: Codable, Equatable {
     var apps: [String: AppUsage]? = nil
     var appDays: [AppDay]? = nil
     var appNames: [String: String]? = nil
+    /// Per-app totals per month, for the App Mix card. Added in 1.17.2; optional like the rest.
+    var appMonths: [AppDay]? = nil
 
     // Mileage per battery charge, added in 1.15.0. Optional for the same reason.
     var mice: [MouseLog]? = nil
@@ -74,7 +76,7 @@ struct DeviceRecord: Codable, Equatable {
 
     /// This Mac's per-app data in the form the ranking takes.
     var appSnapshot: AppUsageSnapshot {
-        AppUsageSnapshot(allTime: apps ?? [:], days: appDays ?? [], names: appNames ?? [:])
+        AppUsageSnapshot(allTime: apps ?? [:], days: appDays ?? [], names: appNames ?? [:], months: appMonths ?? [])
     }
 
     /// Everything except the timestamp, to tell whether anything actually changed.
@@ -239,16 +241,17 @@ final class CloudSync {
             keystrokes: metrics.keystrokes,
             leftClicks: metrics.leftClicks,
             rightClicks: metrics.rightClicks,
-            hourly: history.hourlyBuckets,
+            hourly: history.recentHourlyBuckets,
             daily: history.dailyBuckets,
             apps: AppUsageStore.shared.allTime,
             appDays: AppUsageStore.shared.days,
             appNames: AppUsageStore.shared.names,
+            appMonths: AppUsageStore.shared.months,
             // Left out entirely until a mouse has been seen, so files stay as
             // they were for anyone not using the feature.
             mice: ChargeStore.shared.logs.isEmpty ? nil : Array(ChargeStore.shared.logs.values),
             scrollPoints: metrics.scrollPoints,
-            scrollHourly: MileageHistoryStore.scroll.hourlyBuckets,
+            scrollHourly: MileageHistoryStore.scroll.recentHourlyBuckets,
             scrollDaily: MileageHistoryStore.scroll.dailyBuckets,
             diagnostics: InputDiagnostics.shared.snapshot
         )

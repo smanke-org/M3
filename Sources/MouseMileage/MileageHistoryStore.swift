@@ -24,7 +24,10 @@ final class MileageHistoryStore {
     private let keys: Keys
 
     // Keep a bit more than we need so nothing is lost right at a boundary.
-    private let hourlyRetention: TimeInterval = 26 * 3600
+    // Eight weeks of hours feed the Weekly Rhythm card; only the last 26 hours
+    // are synced (see `recentHourlyBuckets`), so the other Macs' files stay small.
+    private let hourlyRetention: TimeInterval = 57 * 86400
+    private static let syncedHourlySpan: TimeInterval = 26 * 3600
     private let dailyRetention: TimeInterval = 370 * 86400
 
     private let calendar: Calendar = {
@@ -64,6 +67,7 @@ final class MileageHistoryStore {
 
     func recordMovement(points: Double, at date: Date = Date()) {
         guard points > 0, points.isFinite else { return }
+        var needsPrune = false
 
         let hourStart = calendar.dateInterval(of: .hour, for: date)?.start ?? date
         if var last = hourly.last, last.start == hourStart {
@@ -71,6 +75,7 @@ final class MileageHistoryStore {
             hourly[hourly.count - 1] = last
         } else {
             hourly.append(Bucket(start: hourStart, points: points))
+            needsPrune = true
         }
 
         let dayStart = calendar.startOfDay(for: date)
@@ -79,9 +84,11 @@ final class MileageHistoryStore {
             daily[daily.count - 1] = last
         } else {
             daily.append(Bucket(start: dayStart, points: points))
+            needsPrune = true
         }
 
-        prune(now: date)
+        // Only when a new bucket starts: the arrays are long now, and this runs per event.
+        if needsPrune { prune(now: date) }
         dirty = true
     }
 
@@ -100,6 +107,21 @@ final class MileageHistoryStore {
 
     /// This Mac's raw buckets (points, not miles), for publishing to the other Macs.
     var hourlyBuckets: [Bucket] { hourly }
+    /// Daily miles from `start` through today, gap-filled, from a merged set.
+    func days(from start: Date, source: [Bucket], now: Date = Date()) -> [Bucket] {
+        let from = calendar.startOfDay(for: start)
+        let today = calendar.startOfDay(for: now)
+        let kept = source.filter { $0.start >= from && $0.start <= today }
+        return fillGaps(kept, unit: .day, from: from, to: today).map(toMiles)
+    }
+
+    static func miles(fromPoints points: Double) -> Double { points / 72 / 12 / 5280 }
+
+    /// The last 26 hours, which is all the other Macs read (Today by Hour).
+    var recentHourlyBuckets: [Bucket] {
+        let cutoff = Date().addingTimeInterval(-Self.syncedHourlySpan)
+        return hourly.filter { $0.start >= cutoff }
+    }
     var dailyBuckets: [Bucket] { daily }
 
     /// Combines bucket sets from several Macs into one series on *this* Mac's calendar.

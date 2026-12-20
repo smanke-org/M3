@@ -17,6 +17,18 @@ final class HistoryViewModel: ObservableObject {
     @Published var scrolledAllMacsText = ""
 
     @Published var thisMacText = ""
+
+    /// Daily miles across Macs for the last 371 days (oldest first), for the
+    /// heatmap, weekly bars and sparklines; scroll alongside.
+    @Published var yearDays: [MileageHistoryStore.Bucket] = []
+    @Published var scrollYearDays: [MileageHistoryStore.Bucket] = []
+    /// Clicks and keystrokes per day on this Mac, last 14 days, oldest first.
+    @Published var clicks14: [Int] = []
+    @Published var keystrokes14: [Int] = []
+    /// Miles moved per weekday (0 = Monday) and hour on this Mac, last 8 weeks.
+    @Published var rhythm: [[Double]] = Array(repeating: Array(repeating: 0, count: 24), count: 7)
+    /// The App Mix card's data.
+    @Published var appMix = AppMix.empty
     @Published var allMacsText = ""
     /// Caption naming whose data the Top Apps card and charts show.
     @Published var chartsScopeText = ""
@@ -74,6 +86,15 @@ final class HistoryViewModel: ObservableObject {
         scrollByDay = scroll.last7Days(from: scrollDaily)
         scrollYearToDate = scroll.yearToDate(from: scrollDaily)
 
+        let calendar = Calendar.current
+        let yearStart = calendar.date(byAdding: .day, value: -370, to: calendar.startOfDay(for: Date())) ?? Date()
+        yearDays = history.days(from: yearStart, source: daily)
+        scrollYearDays = scroll.days(from: yearStart, source: scrollDaily)
+        let counts = HabitCounts.shared
+        clicks14 = Self.last14(counts.clicksPerDay())
+        keystrokes14 = Self.last14(counts.keystrokesPerDay())
+        rhythm = Self.rhythm(from: history.hourlyBuckets)
+
         scrolledThisMacText = MetricsStore.distanceText(forPoints: MetricsStore.shared.scrollPoints, fine: true)
         // Always a row, like Moved All Macs: the menu's height is measured
         // once, so a row that appeared later would be clipped.
@@ -101,6 +122,35 @@ final class HistoryViewModel: ObservableObject {
         count == 1 ? "1 Mac" : "\(count) Macs"
     }
 
+    private static let dayKey: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .current
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    private static func last14(_ perDay: [String: Int]) -> [Int] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        return (0..<14).reversed().map { back in
+            let day = calendar.date(byAdding: .day, value: -back, to: today) ?? today
+            return perDay[dayKey.string(from: day)] ?? 0
+        }
+    }
+
+    static func rhythm(from hourly: [MileageHistoryStore.Bucket]) -> [[Double]] {
+        var grid = Array(repeating: Array(repeating: 0.0, count: 24), count: 7)
+        let calendar = Calendar.current
+        let cutoff = calendar.date(byAdding: .day, value: -56, to: calendar.startOfDay(for: Date())) ?? .distantPast
+        for bucket in hourly where bucket.start >= cutoff {
+            let parts = calendar.dateComponents([.weekday, .hour], from: bucket.start)
+            guard let weekday = parts.weekday, let hour = parts.hour else { continue }
+            grid[(weekday + 5) % 7][hour] += MileageHistoryStore.miles(fromPoints: bucket.points)
+        }
+        return grid
+    }
+
     func refreshApps() {
         let store = AppUsageStore.shared
         let ranking = AppUsageStore.ranking(range: appRange, snapshots: CloudSync.shared.appSnapshots,
@@ -109,5 +159,16 @@ final class HistoryViewModel: ObservableObject {
         let rest = ranking.rows.dropFirst(Self.topAppCount)
         otherAppsCount = rest.count
         otherAppsUsage = rest.reduce(into: AppUsage()) { $0.add($1.usage) }
+        let mix = AppUsageStore.monthlyMix(snapshots: CloudSync.shared.appSnapshots, calendar: store.localCalendar)
+        appMix = AppMix(months: mix.months, apps: mix.apps.map { AppMix.App(id: $0.id, name: $0.name) }, points: mix.points)
     }
+}
+
+/// Share of pointer distance per app per month, for the App Mix card.
+struct AppMix: Equatable {
+    struct App: Equatable, Identifiable { let id: String; let name: String }
+    var months: [Date]
+    var apps: [App]
+    var points: [Date: [String: Double]]
+    static let empty = AppMix(months: [], apps: [], points: [:])
 }

@@ -24,7 +24,7 @@ struct MenuChartsView: View {
             if showsTotals {
                 Text(AppInfo.displayName)
                     .font(.system(size: 13, weight: .semibold))
-                totals
+                StatTilesView(viewModel: viewModel)
             }
             if !cards.isEmpty {
                 Text(viewModel.chartsScopeText)
@@ -58,6 +58,10 @@ struct MenuChartsView: View {
         switch card {
         case .topApps: TopAppsCard(viewModel: viewModel)
         case .battery: BatteryCard(viewModel: batteryViewModel)
+        case .heatmap: HeatmapCard(viewModel: viewModel)
+        case .rhythm: RhythmCard(viewModel: viewModel)
+        case .byWeek: WeeklyBarsCard(viewModel: viewModel)
+        case .appMix: AppMixCard(viewModel: viewModel)
         case .todayByHour, .byDay, .yearToDate:
             ExpandableChart(viewModel: viewModel, card: card, onExpand: onExpandChart.map { expand in { expand(card) } })
         }

@@ -76,6 +76,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // The update prompt, What's New and Settings drawn to PNGs; starts nothing else
         // (no counting, permission request, sync or updater).
+        if let folder = ProcessInfo.processInfo.environment["M3_DEBUG_CHARTS"] {
+            DebugChartsRender.run(folder: folder)
+            return
+        }
         if let folder = ProcessInfo.processInfo.environment["M3_DEBUG_UPDATE_NOTES"] {
             DebugUpdateNotes.run(folder: folder)
             return
