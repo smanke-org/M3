@@ -70,9 +70,45 @@ if [ -f "Resources/AppIcon.icns" ]; then
   cp "Resources/AppIcon.icns" "${APP_DIR}/Contents/Resources/AppIcon.icns"
 fi
 
+echo "HabitLens iCloud profile..."
+# HabitLens (the heat-map widget) reads distance, clicks and keystrokes per day from its
+# CloudKit container, which needs Xcode's Developer ID profile for this bundle ID (made once
+# by Xcode automatic signing; see HabitLens/docs/SETUP.md). Without one the app is signed as
+# before and HabitPublisher stays off.
+ENTITLEMENT_ARGS=()
+PROFILE=""
+PROFILE_INFO="$(mktemp -t m3profile)"
+while IFS= read -r p; do
+  security cms -D -i "$p" > "$PROFILE_INFO" 2>/dev/null || continue
+  if [ "$(plutil -extract Name raw "$PROFILE_INFO" 2>/dev/null)" = "Mac Team Direct Provisioning Profile: ${BUNDLE_ID}" ] \
+     && grep -q "<string>iCloud.com.smanke.HabitLens</string>" "$PROFILE_INFO"; then
+    PROFILE="$p"; break
+  fi
+done < <(ls -t "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.provisionprofile 2>/dev/null)
+if [ -n "$PROFILE" ]; then
+  TEAM=$(plutil -extract TeamIdentifier.0 raw "$PROFILE_INFO")
+  cp "$PROFILE" "${APP_DIR}/Contents/embedded.provisionprofile"
+  ENTITLEMENTS="$(mktemp -t m3entitlements).plist"
+  plutil -create xml1 "$ENTITLEMENTS"
+  /usr/libexec/PlistBuddy \
+    -c "Add :com.apple.application-identifier string $TEAM.${BUNDLE_ID}" \
+    -c "Add :com.apple.developer.team-identifier string $TEAM" \
+    -c "Add :com.apple.developer.icloud-container-identifiers array" \
+    -c "Add :com.apple.developer.icloud-container-identifiers: string iCloud.com.smanke.HabitLens" \
+    -c "Add :com.apple.developer.icloud-services array" \
+    -c "Add :com.apple.developer.icloud-services: string CloudKit" \
+    -c "Add :com.apple.developer.icloud-container-environment string Production" \
+    "$ENTITLEMENTS" >/dev/null
+  ENTITLEMENT_ARGS=(--entitlements "$ENTITLEMENTS")
+  echo "    $(basename "$PROFILE")"
+else
+  echo "    none: HabitLens publishing stays off in this build"
+fi
+
 echo "Signing with Developer ID (identifier: ${BUNDLE_ID})..."
 codesign --force --deep --options runtime --timestamp \
   --identifier "${BUNDLE_ID}" \
+  ${ENTITLEMENT_ARGS[@]+"${ENTITLEMENT_ARGS[@]}"} \
   --sign "${SIGNING_IDENTITY}" \
   "${APP_DIR}"
 

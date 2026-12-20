@@ -96,6 +96,8 @@ enum Help {
                 ("m3tracker://settings", "Open Settings"),
             ]),
             .text("Use these links from Shortcuts, scripts or a launcher. ToolHUD's M3 Tracker buttons use them."),
+            .heading("HabitLens"),
+            .text("M3 Tracker sends how far your pointer moves, and how many clicks and keystrokes you make, each day to your iCloud for HabitLens, the heat-map app and widget for iPhone and Mac. Only the numbers go, never what you typed or clicked. Turn off \"Show in HabitLens\" in Settings to stop it."),
             .heading("Command line and AI agents"),
             .text("M3 Tracker is also a command line tool, so scripts and AI agents such as Claude Code or Codex can read your totals, charts, per-app numbers and mouse battery mileage, for this Mac and all your Macs. Commands run in the open app, so the menu shows any change at once. Resetting a counter or a mouse's charge history needs --yes."),
             .keys([

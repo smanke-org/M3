@@ -103,6 +103,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Shares this Mac's totals with the user's other Macs via iCloud Drive.
         CloudSync.shared.start()
 
+        // HabitLens (the iPhone and Mac heat-map widget) shows distance, clicks and keystrokes per day.
+        HabitPublisher.defaults = AppDefaults.store
+        HabitPublisher.shared.start([
+            ("m3Distance", { HabitCounts.shared.feetPerDay() }),
+            ("m3Clicks", { HabitCounts.shared.clicksPerDay() }),
+            ("m3Keystrokes", { HabitCounts.shared.keystrokesPerDay() }),
+        ])
+
         // Settings sync (separate from the totals): a new Mac picks up the user's settings.
         if newInstall { SettingsSync.shared.adoptOnNewInstall() }
         SettingsSync.shared.start()
@@ -190,6 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         MetricsStore.shared.saveIfNeeded()
         MileageHistoryStore.shared.saveIfNeeded()
+        HabitCounts.shared.save()
         AppUsageStore.shared.saveIfNeeded()
         ChargeStore.shared.saveIfNeeded()
         CloudSync.shared.publishNow(synchronously: true)

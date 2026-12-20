@@ -16,6 +16,7 @@ struct PreferencesView: View {
     @ObservedObject var batteryViewModel: BatteryViewModel
     @ObservedObject var tabState: PreferencesTabState
     @ObservedObject private var hub = MenuHub.shared
+    @State private var habitLensOn = HabitPublisher.shared.isEnabled
     @AppStorage(QuitConfirmation.key, store: AppDefaults.store) private var confirmQuit = true
 
     // Tabs, because one page holding the apps list and the charge chart as
@@ -289,6 +290,16 @@ struct PreferencesView: View {
             Toggle("Put in ToolHUD’s menu while ToolHUD is running", isOn: $hub.foldIntoToolHUD)
                 .toggleStyle(.checkbox)
                 .help("ToolHUD shows this menu as a submenu of its own, and M3 Tracker’s distance leaves the menu bar until ToolHUD quits.")
+
+            if HabitPublisher.isProvisioned {
+                Toggle("Show in HabitLens", isOn: $habitLensOn)
+                    .toggleStyle(.checkbox)
+                    .onChange(of: habitLensOn) { on in HabitPublisher.shared.isEnabled = on }
+                Text("Sends how far your pointer moves, and how many clicks and keystrokes you make, each day to your iCloud for HabitLens. Only the numbers, never what you typed or clicked.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if !viewModel.showInDock && !viewModel.showInMenuBar {
                 Text(AppPresence.hiddenEverywhereNote(appName: AppInfo.shortName, settingsName: "Settings"))

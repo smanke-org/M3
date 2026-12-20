@@ -86,6 +86,7 @@ final class MetricsStore {
         keystrokes += 1
         dirty = true
         AppUsageStore.shared.recordKeystroke()
+        HabitCounts.shared.recordKeystroke()
         notifyChanged()
     }
 
@@ -93,6 +94,7 @@ final class MetricsStore {
         leftClicks += 1
         dirty = true
         AppUsageStore.shared.recordClick()
+        HabitCounts.shared.recordClick()
         notifyChanged()
     }
 
@@ -100,6 +102,7 @@ final class MetricsStore {
         rightClicks += 1
         dirty = true
         AppUsageStore.shared.recordClick()
+        HabitCounts.shared.recordClick()
         notifyChanged()
     }
 
