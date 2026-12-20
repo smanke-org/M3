@@ -14,7 +14,7 @@ enum DebugChartsRender {
             render(MenuChartsView(viewModel: model, batteryViewModel: battery, cards: [.todayByHour, .heatmap]),
                    appearance, to: "\(folder)/menu-\(name).png")
             render(MenuChartsView(viewModel: model, batteryViewModel: battery,
-                                  cards: [.byDay, .byWeek, .yearToDate, .heatmap, .rhythm, .appMix],
+                                  cards: [.heatmap, .rhythm, .byWeek, .appMix],
                                   showsTotals: false, columns: 2),
                    appearance, to: "\(folder)/flyout-\(name).png")
         }
@@ -32,6 +32,8 @@ enum DebugChartsRender {
             let base = weekday == 1 || weekday == 7 ? 0.4 : 2.2
             return .init(start: day(back), points: off ? 0 : base * Double.random(in: 0.3...1.6, using: &rng))
         }
+        // A long tile value, to check it fits.
+        model.yearDays[model.yearDays.count - 1].points = 2.37
         model.scrollYearDays = model.yearDays.map { .init(start: $0.start, points: $0.points * 0.35) }
         model.clicks14 = (0..<14).map { _ in Int.random(in: 1200...4200, using: &rng) }
         model.keystrokes14 = (0..<14).map { _ in Int.random(in: 8000...26000, using: &rng) }
@@ -59,7 +61,12 @@ enum DebugChartsRender {
         window.contentView = hosting
         hosting.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-        guard let rep = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return }
+        // 2x, so the pictures are sharp on a website too.
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(hosting.bounds.width * 2),
+                                         pixelsHigh: Int(hosting.bounds.height * 2), bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0,
+                                         bitsPerPixel: 0) else { return }
+        rep.size = hosting.bounds.size
         hosting.cacheDisplay(in: hosting.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
     }

@@ -73,8 +73,11 @@ private func swatchLegend(_ items: [(String, Color)]) -> some View {
     .foregroundStyle(.secondary)
 }
 
+/// Short enough for a small tile: whole feet under a mile, tenths of a mile above.
 private func distanceText(miles: Double) -> String {
-    MetricsStore.distanceText(forPoints: miles * 5280 * 12 * 72)
+    miles < 1
+        ? "\((miles * 5280).rounded().formatted(.number.precision(.fractionLength(0)))) ft"
+        : "\(miles.formatted(.number.precision(.fractionLength(1)))) mi"
 }
 
 // MARK: - Stat tiles (top of the menu)
@@ -217,6 +220,7 @@ struct HeatmapCard: View {
             Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(tint)
             VStack(alignment: .leading, spacing: 0) {
                 Text(value).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Text(caption).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
             }
         }
