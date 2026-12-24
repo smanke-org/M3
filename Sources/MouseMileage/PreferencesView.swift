@@ -283,6 +283,11 @@ struct PreferencesView: View {
             Toggle("Show in Dock", isOn: $viewModel.showInDock)
                 .toggleStyle(.checkbox)
                 .help("Adds a Dock icon whose right-click menu opens Settings.")
+            if !viewModel.showInDock {
+                Text(AppPresence.dockNote)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             Toggle("Show in menu bar", isOn: $viewModel.showInMenuBar)
                 .toggleStyle(.checkbox)

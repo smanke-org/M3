@@ -31,6 +31,7 @@ final class PreferencesWindowController: NSObject, NSWindowDelegate {
         batteryViewModel.refresh()
         fit(tabState.tab, animate: false)
         window?.center()
+        AppPresence.willShowWindow()
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         // After an update whose notes weren't seen yet. Always on the main thread.

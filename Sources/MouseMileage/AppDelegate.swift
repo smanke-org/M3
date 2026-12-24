@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let eventMonitor = EventMonitor()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppPresence.followWindows()
         // Read before anything starts counting: MetricsStore records when tracking began
         // on the very first launch, so its absence means a brand-new install.
         let newInstall = AppDefaults.store.object(forKey: "trackingStartedAt") == nil

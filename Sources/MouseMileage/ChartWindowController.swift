@@ -22,6 +22,7 @@ final class ChartWindowController: NSObject, NSWindowDelegate {
         startRefreshing()
         // Activate and order the window front together: a menu bar app asking
         // to activate with no window on screen is refused (see UpdateController).
+        AppPresence.willShowWindow()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
